@@ -1,0 +1,279 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'organization', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('organization' in data) || (data.organization is string && data.organization.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomSpecies(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'scientificName', 'habitat',
+          'optimalTemp', 'optimalPh', 'visualFeatures',
+          'commonDiseases', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'scientificName', 'habitat',
+          'optimalTemp', 'optimalPh', 'visualFeatures',
+          'commonDiseases', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.scientificName is string && data.scientificName.size() >= 1 && data.scientificName.size() <= 140
+        && data.habitat in ['Tatlı Su', 'Tuzlu Su', 'Acı Su']
+        && data.optimalTemp is string && data.optimalTemp.size() >= 1 && data.optimalTemp.size() <= 40
+        && data.optimalPh is string && data.optimalPh.size() >= 1 && data.optimalPh.size() <= 40
+        && data.visualFeatures is string && data.visualFeatures.size() >= 1 && data.visualFeatures.size() <= 400
+        && data.commonDiseases is list && data.commonDiseases.size() <= 15
+        && (data.commonDiseases.size() == 0 || (data.commonDiseases[0] is string && data.commonDiseases[0].size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalysisSession(data) {
+      return data.keys().hasAll([
+          'ownerId', 'sourceType', 'title', 'startedAt', 'endedAt',
+          'totalUniqueFish', 'healthyCount', 'suspectedDiseaseCount',
+          'insufficientQuality', 'overallRisk', 'speciesBreakdown',
+          'diseaseFindings', 'detections', 'timeline', 'abnormalBehaviors',
+          'aiSummary', 'modelEngine', 'isDemo', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'sourceType', 'title', 'startedAt', 'endedAt',
+          'totalUniqueFish', 'healthyCount', 'suspectedDiseaseCount',
+          'insufficientQuality', 'overallRisk', 'speciesBreakdown',
+          'diseaseFindings', 'detections', 'timeline', 'abnormalBehaviors',
+          'aiSummary', 'modelEngine', 'thumbnailDataUrl', 'isDemo', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.sourceType in ['photo', 'video', 'camera']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.startedAt is string && data.startedAt.size() >= 10 && data.startedAt.size() <= 40
+        && data.endedAt is string && data.endedAt.size() >= 10 && data.endedAt.size() <= 40
+        && data.totalUniqueFish is int && data.totalUniqueFish >= 0 && data.totalUniqueFish <= 10000
+        && data.healthyCount is int && data.healthyCount >= 0 && data.healthyCount <= 10000
+        && data.suspectedDiseaseCount is int && data.suspectedDiseaseCount >= 0 && data.suspectedDiseaseCount <= 10000
+        && data.insufficientQuality is bool
+        && data.overallRisk in ['Düşük', 'Orta', 'Yüksek', 'Kritik', 'Belirsiz']
+        && data.speciesBreakdown is list && data.speciesBreakdown.size() <= 50
+        && (data.speciesBreakdown.size() == 0 || data.speciesBreakdown[0] is map)
+        && data.diseaseFindings is list && data.diseaseFindings.size() <= 50
+        && (data.diseaseFindings.size() == 0 || data.diseaseFindings[0] is map)
+        && data.detections is list && data.detections.size() <= 100
+        && (data.detections.size() == 0 || data.detections[0] is map)
+        && data.timeline is list && data.timeline.size() <= 120
+        && (data.timeline.size() == 0 || data.timeline[0] is map)
+        && data.abnormalBehaviors is list && data.abnormalBehaviors.size() <= 30
+        && (data.abnormalBehaviors.size() == 0 || (data.abnormalBehaviors[0] is string && data.abnormalBehaviors[0].size() <= 240))
+        && data.aiSummary is string && data.aiSummary.size() <= 2500
+        && data.modelEngine is string && data.modelEngine.size() >= 1 && data.modelEngine.size() <= 120
+        && (!('thumbnailDataUrl' in data) || (data.thumbnailDataUrl is string && data.thumbnailDataUrl.size() <= 180000))
+        && data.isDemo is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDiseaseAlert(data) {
+      return data.keys().hasAll([
+          'ownerId', 'analysisId', 'diseaseName', 'speciesName',
+          'suspectedCount', 'riskLevel', 'confidence', 'detectedAt',
+          'status', 'symptoms', 'recommendedSteps', 'isDemo',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'analysisId', 'diseaseName', 'speciesName',
+          'suspectedCount', 'riskLevel', 'confidence', 'detectedAt',
+          'status', 'symptoms', 'recommendedSteps', 'thumbnailDataUrl',
+          'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.analysisId is string && isValidId(data.analysisId)
+        && data.diseaseName is string && data.diseaseName.size() >= 1 && data.diseaseName.size() <= 140
+        && data.speciesName is string && data.speciesName.size() >= 1 && data.speciesName.size() <= 100
+        && data.suspectedCount is int && data.suspectedCount >= 0 && data.suspectedCount <= 10000
+        && data.riskLevel in ['Düşük', 'Orta', 'Yüksek', 'Kritik']
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.detectedAt is string && data.detectedAt.size() >= 10 && data.detectedAt.size() <= 40
+        && data.status in ['Yeni', 'İnceleniyor', 'Kapatıldı']
+        && data.symptoms is list && data.symptoms.size() <= 20
+        && (data.symptoms.size() == 0 || (data.symptoms[0] is string && data.symptoms[0].size() <= 200))
+        && data.recommendedSteps is list && data.recommendedSteps.size() <= 20
+        && (data.recommendedSteps.size() == 0 || (data.recommendedSteps[0] is string && data.recommendedSteps[0].size() <= 240))
+        && (!('thumbnailDataUrl' in data) || (data.thumbnailDataUrl is string && data.thumbnailDataUrl.size() <= 180000))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSystemSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'confidenceThreshold', 'iouThreshold', 'maxTrackAge',
+          'cameraIntervalSec', 'videoSampleIntervalSec', 'alertMinRisk',
+          'emailAlertWebhookReady', 'mobilePushReady', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'confidenceThreshold', 'iouThreshold', 'maxTrackAge',
+          'cameraIntervalSec', 'videoSampleIntervalSec', 'alertMinRisk',
+          'emailAlertWebhookReady', 'mobilePushReady', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId)
+        && data.confidenceThreshold is number && data.confidenceThreshold >= 0.1 && data.confidenceThreshold <= 0.99
+        && data.iouThreshold is number && data.iouThreshold >= 0.05 && data.iouThreshold <= 0.95
+        && data.maxTrackAge is int && data.maxTrackAge >= 1 && data.maxTrackAge <= 30
+        && data.cameraIntervalSec is int && data.cameraIntervalSec >= 1 && data.cameraIntervalSec <= 60
+        && data.videoSampleIntervalSec is int && data.videoSampleIntervalSec >= 1 && data.videoSampleIntervalSec <= 30
+        && data.alertMinRisk in ['Düşük', 'Orta', 'Yüksek', 'Kritik']
+        && data.emailAlertWebhookReady is bool
+        && data.mobilePushReady is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private operator profiles (PII isolation: owner only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'organization', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Custom fish species library
+    match /species/{speciesId} {
+      allow get: if isSignedIn() && isValidId(speciesId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(speciesId)
+        && isValidCustomSpecies(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(speciesId)
+        && existing().ownerId == request.auth.uid
+        && isValidCustomSpecies(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'scientificName', 'habitat', 'optimalTemp',
+          'optimalPh', 'visualFeatures', 'commonDiseases', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(speciesId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Analysis sessions (photo, video, camera)
+    match /analyses/{analysisId} {
+      allow get: if isSignedIn() && isValidId(analysisId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(analysisId)
+        && isValidAnalysisSession(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(analysisId)
+        && existing().ownerId == request.auth.uid
+        && isValidAnalysisSession(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'aiSummary']);
+      allow delete: if isVerifiedUser() && isValidId(analysisId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Early warning disease alerts
+    match /alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidDiseaseAlert(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/analyses/$(incoming().analysisId))
+        && get(/databases/$(database)/documents/analyses/$(incoming().analysisId)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'Kapatıldı'
+        && isValidDiseaseAlert(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().analysisId == existing().analysisId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Move alert to reviewing
+          (existing().status == 'Yeni' && incoming().status == 'İnceleniyor'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action: Close alert (terminal state)
+          ((existing().status == 'Yeni' || existing().status == 'İnceleniyor') && incoming().status == 'Kapatıldı'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Per-user system settings
+    match /settings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidSystemSettings(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidSystemSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'confidenceThreshold', 'iouThreshold', 'maxTrackAge',
+          'cameraIntervalSec', 'videoSampleIntervalSec', 'alertMinRisk',
+          'emailAlertWebhookReady', 'mobilePushReady', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+  }
+}

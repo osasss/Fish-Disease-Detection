@@ -1,0 +1,6 @@
+{
+  "name": "AquaVision AI",
+  "description": "Akıllı balık izleme, tür tanımlama, nesne takipli sayım ve hastalık erken uyarı platformu.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

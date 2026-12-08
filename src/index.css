@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Default Palette: Derin Deniz Yeşili & Zümrüt (Oceanic Emerald) */
+    --av-bg: #F4F8F7;
+    --av-ink: #0C2220;
+    --av-primary: #0A2422;
+    --av-primary-hover: #123835;
+    --av-primary-border: #163F3B;
+    --av-accent: #0F766E;
+    --av-accent-hover: #115E59;
+    --av-accent-bright: #2DD4BF;
+    --av-accent-soft: #F0FDFA;
+    --av-accent-border: #99F6E4;
+    --av-stage: #071615;
+    --av-bbox-healthy: #14B8A6;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--av-bg);
+    color: var(--av-ink);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for dense scientific panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

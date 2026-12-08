@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated AquaVision AI operator profile (PII restricted to owner only).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organization": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "CustomSpecies": {
+      "title": "CustomSpecies",
+      "description": "User-defined fish species added to the AquaVision AI species library.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "scientificName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "habitat": { "type": "string", "enum": ["Tatlı Su", "Tuzlu Su", "Acı Su"] },
+        "optimalTemp": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "optimalPh": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "visualFeatures": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "commonDiseases": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "scientificName", "habitat", "optimalTemp", "optimalPh", "visualFeatures", "commonDiseases", "createdAt", "updatedAt"]
+    },
+    "AnalysisSession": {
+      "title": "AnalysisSession",
+      "description": "Completed photo, video, or live camera fish monitoring and disease analysis session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceType": { "type": "string", "enum": ["photo", "video", "camera"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "startedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "endedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "totalUniqueFish": { "type": "integer" },
+        "healthyCount": { "type": "integer" },
+        "suspectedDiseaseCount": { "type": "integer" },
+        "insufficientQuality": { "type": "boolean" },
+        "overallRisk": { "type": "string", "enum": ["Düşük", "Orta", "Yüksek", "Kritik", "Belirsiz"] },
+        "speciesBreakdown": { "type": "array" },
+        "diseaseFindings": { "type": "array" },
+        "detections": { "type": "array" },
+        "timeline": { "type": "array" },
+        "abnormalBehaviors": { "type": "array" },
+        "aiSummary": { "type": "string", "minLength": 0, "maxLength": 2500 },
+        "modelEngine": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "thumbnailDataUrl": { "type": "string", "minLength": 0, "maxLength": 180000 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "sourceType",
+        "title",
+        "startedAt",
+        "endedAt",
+        "totalUniqueFish",
+        "healthyCount",
+        "suspectedDiseaseCount",
+        "insufficientQuality",
+        "overallRisk",
+        "speciesBreakdown",
+        "diseaseFindings",
+        "detections",
+        "timeline",
+        "abnormalBehaviors",
+        "aiSummary",
+        "modelEngine",
+        "isDemo",
+        "createdAt"
+      ]
+    },
+    "DiseaseAlert": {
+      "title": "DiseaseAlert",
+      "description": "Automatic early warning alert generated when disease suspicion or anomaly is detected.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "analysisId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "diseaseName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "speciesName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "suspectedCount": { "type": "integer" },
+        "riskLevel": { "type": "string", "enum": ["Düşük", "Orta", "Yüksek", "Kritik"] },
+        "confidence": { "type": "number" },
+        "detectedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Yeni", "İnceleniyor", "Kapatıldı"] },
+        "symptoms": { "type": "array" },
+        "recommendedSteps": { "type": "array" },
+        "thumbnailDataUrl": { "type": "string", "minLength": 0, "maxLength": 180000 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "analysisId",
+        "diseaseName",
+        "speciesName",
+        "suspectedCount",
+        "riskLevel",
+        "confidence",
+        "detectedAt",
+        "status",
+        "symptoms",
+        "recommendedSteps",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Per-user detection, tracking, camera, and alert configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "confidenceThreshold": { "type": "number" },
+        "iouThreshold": { "type": "number" },
+        "maxTrackAge": { "type": "integer" },
+        "cameraIntervalSec": { "type": "integer" },
+        "videoSampleIntervalSec": { "type": "integer" },
+        "alertMinRisk": { "type": "string", "enum": ["Düşük", "Orta", "Yüksek", "Kritik"] },
+        "emailAlertWebhookReady": { "type": "boolean" },
+        "mobilePushReady": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "confidenceThreshold",
+        "iouThreshold",
+        "maxTrackAge",
+        "cameraIntervalSec",
+        "videoSampleIntervalSec",
+        "alertMinRisk",
+        "emailAlertWebhookReady",
+        "mobilePushReady",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private operator profile document keyed by Firebase Auth UID."
+    },
+    "/species/{speciesId}": {
+      "schema": { "$ref": "#/entities/CustomSpecies" },
+      "description": "User-added custom fish species definitions."
+    },
+    "/analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/AnalysisSession" },
+      "description": "Saved photo, video, and live camera analysis sessions."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/DiseaseAlert" },
+      "description": "Early warning alerts linked to analysis sessions."
+    },
+    "/settings/{userId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "Per-operator configuration settings keyed by Firebase Auth UID."
+    }
+  }
+}
